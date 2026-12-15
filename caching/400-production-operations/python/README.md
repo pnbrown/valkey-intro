@@ -149,7 +149,7 @@ Open `cache_layer.py`. First, add the cluster client import near the top of the 
 from valkey.cluster import ValkeyCluster, ClusterNode
 ```
 
-Then, inside `__init__`, replace the single-node client (the `# Part A2: Replace this single-node client...` comment, the `# See the README...` comment under it, and the three lines from `host = ...` through `self._client = valkey.Valkey(...)`) with this block. It is indented 8 spaces to sit inside `__init__`:
+Then, inside `__init__`, replace the single-node client (the `# Part A2: Replace this single-node client...` comment, the `# See the README...` comment under it, and the lines from `host = ...` through the closing parenthesis of `self._client = valkey.Valkey(...)`) with this block. It is indented 8 spaces to sit inside `__init__`:
 
 ```python
         startup_nodes = [ClusterNode(host, int(port)) for host, port in
@@ -159,6 +159,8 @@ Then, inside `__init__`, replace the single-node client (the `# Part A2: Replace
         self._client = ValkeyCluster(
             startup_nodes=startup_nodes,
             decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
             skip_full_coverage_check=True,
             address_remap=to_host_address,
         )

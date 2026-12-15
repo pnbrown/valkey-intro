@@ -104,7 +104,7 @@ If caching is enabled, the edit route invalidates affected cache keys automatica
 1. Confirm you completed Part 4. Until then, the starter edit route only shows "Edit functionality not implemented yet." and changes nothing.
 2. Confirm you restarted Flask after setting `CACHE_ENABLED=true`
 3. Check that the edit actually saved (look for the green flash message "Description updated for..." on the book page)
-4. If you changed the database directly, for example with the `psql` UPDATE in Part 3, the app never saw the write, so nothing invalidated the cache. Delete the keys manually with `docker compose -f ../docker-compose.yml exec valkey valkey-cli DEL book:13`, or wait for the TTL to expire.
+4. If you changed the database directly, for example with the `psql` UPDATE in Part 3, the app never saw the write, so nothing invalidated the cache. Delete the keys manually with `docker compose -f ../docker-compose.yml exec valkey valkey-cli DEL book:13`, or wait for the TTL to expire. Genre pages cache the book's title and author as well, so a changed book also leaves stale `genre:*` keys. Find them with `valkey-cli --scan --pattern 'genre:*'` and delete each one with `DEL`.
 
 ## Port 5000 is already in use
 

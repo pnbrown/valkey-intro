@@ -31,7 +31,7 @@ def fetch(url):
     """Fetch a URL and return (url, status_code, elapsed_ms)."""
     start = time.perf_counter()
     try:
-        response = urlopen(url)
+        response = urlopen(url, timeout=10)
         elapsed = round((time.perf_counter() - start) * 1000)
         return (url, response.status, elapsed)
     except (OSError, HTTPException):
@@ -49,8 +49,8 @@ def run_load_test(concurrency=20, rounds=3):
 
     # Check that the app is running
     try:
-        urlopen(f"{BASE_URL}/")
-    except URLError:
+        urlopen(f"{BASE_URL}/", timeout=10)
+    except (URLError, TimeoutError):
         print("ERROR: Cannot connect to the app. Is Flask running on port 5000?")
         sys.exit(1)
 

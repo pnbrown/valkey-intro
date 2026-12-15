@@ -50,6 +50,14 @@ Detecting a degraded cluster takes asking every primary. A plain `ping()` on a `
 
 The `/health` endpoint imports `get_connection` from `db` inside the function body rather than at module level, the same way every other route in `app.py` imports its database functions. It is a consistency choice rather than a requirement: `db.py` imports nothing from `app.py`, so a module-level import would work too. Importing `db` creates the connection pool. When the cache is connected, that happens at startup, because cache warming imports `db` before the first request. With caching disabled, or with the cluster unreachable at startup, warming does not run, and the first request that needs the database creates the pool instead. The import sits outside the endpoint's `try` blocks, so a broken `db.py` produces a 500 error from Flask, not a 503; the only 503 comes from the PostgreSQL probe.
 
+## Which cache races does this workshop leave open?
+
+Three carry over from the earlier levels. A lock can expire during a slow rebuild, and the first request's `release_lock()` then deletes the lock the second request holds. A read that began before an edit can write its old result to the cache after the edit invalidates the key. An invalidation skipped while the circuit breaker is open leaves the old entry in place until its TTL expires. Each costs an extra query or a bounded stretch of stale data. Fixes exist: lock values that carry an owner token, version checks on cache writes, and a record of skipped invalidations that is replayed when the circuit closes. The workshop leaves them out so the cluster, eviction, and failover lessons stay in focus.
+
+## Why does the cluster client set a 2-second timeout?
+
+The same reason as in the 100-level workshop: a node that accepts a connection and then stops answering would otherwise hang every request that hashes to it. `socket_connect_timeout=2` and `socket_timeout=2` make the client fail fast, and the circuit breaker then takes over.
+
 ## Is this workshop enough to run Valkey in production?
 
 No. This workshop covers the operational fundamentals: clustering, eviction, failover, pooling, and health checks. Production deployments also involve network security (TLS, ACLs), persistence strategy (RDB snapshots, AOF logs), capacity planning, monitoring and alerting pipelines, backup and restore procedures, and upgrade rollout strategies. This workshop gives you the vocabulary and hands-on intuition to approach those topics with confidence.

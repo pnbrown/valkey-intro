@@ -21,7 +21,13 @@ class CacheLayer:
     def __init__(self, host="localhost", port=6379, ttl_seconds=30):
         """Initialize connection to Valkey with configurable TTL."""
         self._ttl_seconds = ttl_seconds
-        self._client = valkey.Valkey(host=host, port=port, decode_responses=True)
+        self._client = valkey.Valkey(
+            host=host,
+            port=port,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
 
     def get(self, key):
         """Retrieve a cached entry. Returns (data, True) on hit, (None, False) on miss or error.
