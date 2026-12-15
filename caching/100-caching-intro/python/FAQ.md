@@ -58,6 +58,10 @@ The [Valkey keyspace documentation](https://valkey.io/topics/keyspace/) recommen
 
 ---
 
+## Why does the client set a 2-second timeout?
+
+Without a timeout, the Python client waits forever for a server that accepts a connection and then stops answering. Every request that touches the cache then hangs, and the page never loads, which defeats the point of a cache that is meant to fail soft. `socket_connect_timeout=2` bounds how long the client waits to open a connection, and `socket_timeout=2` bounds how long it waits for each reply. After either limit passes, the client raises an error, and `CacheLayer` treats it like any other cache failure and falls back to the data source. Two seconds is generous for a local container. In production, pick a value from the latency your cache shows under load, and keep it low enough that a stalled cache costs less than a slow database query.
+
 ## Concepts
 
 ### What is TTL and how do I choose a value?

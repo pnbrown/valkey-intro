@@ -26,6 +26,18 @@ No. The route releases the lock in a `finally` block, so a failed query does not
 
 One limitation is worth knowing. `release_lock()` deletes the lock key unconditionally. If a rebuild ever took longer than 5 seconds, the lock would expire, a second request could take it, and the first request's `release_lock()` would then delete the second request's lock. Production locks avoid this by storing a unique token as the lock's value and deleting the key only if it still holds that token, checked atomically in a Lua script. The workshop's rebuilds take milliseconds, so the simple version is safe here.
 
+## Can a request release a lock that another request now holds?
+
+Yes. `release_lock()` deletes the lock key without checking who owns it. If a rebuild runs longer than the 5-second lock TTL, the lock expires and a second request acquires it. When the first request finishes, its `release_lock()` deletes the second request's lock, and a third request can start a rebuild at the same time. The cost is one extra database query, so the workshop accepts it. The fix is to store a unique token as the lock value and delete the key only if the stored value matches the token. Valkey runs that compare-and-delete safely as a short Lua script.
+
+## Why does a waiting request not check the cache again after it takes the lock?
+
+A request that waits, loses the race, and then acquires the lock on a later attempt can rebuild an entry that the first rebuilder just stored. Reading the cache once more right after acquiring the lock avoids that second database query. The workshop skips the extra read to keep `get_with_lock()` short. The retry loop already reads the cache on each pass, so the repeat work happens only in a narrow window.
+
+## What happens to invalidations while the circuit is open?
+
+While the circuit is open, the cache layer skips Valkey calls, which includes `invalidate()`. An edit made during that time updates the database but leaves the old entry in Valkey. When the circuit closes, readers see that entry until its TTL expires. The workshop accepts this because the TTL bounds the staleness. A production system either records the skipped keys and deletes them once the circuit closes, or flushes the affected key range when it recovers.
+
 ## Why a circuit breaker instead of just try/except with fallback?
 
 try/except with fallback (the 200-level approach) works functionally: every failed cache operation logs a warning and falls through to the database. The problem is wasted work, and sometimes latency. When Valkey's container is stopped, as in this workshop, each attempt is refused immediately, so the cost per request is small but every request still makes a doomed call and logs a warning. When the host stops answering altogether (a network partition or a crashed machine), each attempt waits for a timeout instead; this `CacheLayer` sets no `socket_timeout`, so that wait is the operating system's TCP connect timeout. The circuit breaker handles both by detecting the pattern (N consecutive failures) and skipping all cache operations until the cooldown expires. In production you would also set `socket_timeout` and `socket_connect_timeout` on the client so a single attempt can never stall a request for long.

@@ -62,6 +62,10 @@ It also makes graceful degradation clean. Exceptions are caught inside the cache
 
 ---
 
+## Can a slow read put stale data back in the cache after an edit?
+
+Yes. Suppose a request reads a book from PostgreSQL, and before it writes that result to Valkey, another request edits the book and invalidates the key. The first request then stores the old copy, and it stays until the TTL expires. The window is small, because it covers only the time between a read and its cache write, but it exists in every cache-aside design. The workshop leaves it open to keep the pattern easy to read, and the TTL bounds the damage. Production systems close it in one of two ways. One is to store a version number with each row and refuse to write an entry older than the one in the cache. The other is to delete the key a second time shortly after the edit.
+
 ## Concepts
 
 ### What is write-through invalidation?

@@ -62,6 +62,8 @@ class CacheLayer:
         self._client = ValkeyCluster(
             startup_nodes=startup_nodes,
             decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
             skip_full_coverage_check=True,
             address_remap=to_host_address,
         )

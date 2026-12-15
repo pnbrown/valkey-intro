@@ -33,7 +33,13 @@ class CacheLayer:
             ttl_seconds: Default time-to-live for cached entries in seconds.
         """
         self._ttl_seconds = ttl_seconds
-        self._client = valkey.Valkey(host=host, port=port, decode_responses=True)
+        self._client = valkey.Valkey(
+            host=host,
+            port=port,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
 
     def get(self, key: str) -> tuple[dict | None, bool]:
         """Attempt to retrieve a cached entry.

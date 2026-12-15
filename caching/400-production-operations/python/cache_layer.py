@@ -32,7 +32,13 @@ class CacheLayer:
         # See the README for the implementation.
         host = os.environ.get("VALKEY_HOST", "localhost")
         port = int(os.environ.get("VALKEY_PORT", "7001"))
-        self._client = valkey.Valkey(host=host, port=port, decode_responses=True)
+        self._client = valkey.Valkey(
+            host=host,
+            port=port,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
 
         # Circuit breaker state (carried from 300-level)
         self._circuit_threshold = circuit_threshold
